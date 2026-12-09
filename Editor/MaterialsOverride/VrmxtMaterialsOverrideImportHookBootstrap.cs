@@ -118,6 +118,13 @@ namespace UniVRMXT.Editor.MaterialsOverride
             try
             {
                 AttachMaterialsOverrideStore(contextObj);
+                var type = contextObj.GetType();
+                VrmxtRootExtensionImport.Apply(
+                    type.GetProperty("Root")?.GetValue(contextObj) as GameObject,
+                    type.GetProperty("Json")?.GetValue(contextObj) as string,
+                    type.GetProperty("AssetPath")?.GetValue(contextObj) as string,
+                    type.GetProperty("Nodes")?.GetValue(contextObj) as System.Collections.Generic.IReadOnlyList<Transform>
+                );
             }
             catch (Exception ex)
             {
