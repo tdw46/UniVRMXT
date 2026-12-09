@@ -39,5 +39,43 @@ namespace UniVRMXT.Tests
                 UnityEngine.Object.DestroyImmediate(root);
             }
         }
+
+        [Test]
+        public void MultipleExtensionConsumersShareTheSameImportedNodes()
+        {
+            var root = new GameObject();
+            const string Lines = "TEST_contour_layer";
+            const string Glow = "TEST_emissive_layer";
+            var nodes = new[] { root.transform };
+            var calls = 0;
+            VrmxtRootExtensionImport.Consumer contours = (avatar, importedNodes, payload, _) =>
+            {
+                Assert.AreSame(root, avatar);
+                Assert.AreSame(nodes, importedNodes);
+                Assert.AreEqual("{\"width\":4}", payload);
+                calls |= 1;
+            };
+            VrmxtRootExtensionImport.Consumer glare = (avatar, importedNodes, payload, _) =>
+            {
+                Assert.AreSame(root, avatar);
+                Assert.AreSame(nodes, importedNodes);
+                Assert.AreEqual("{\"radius\":0.06}", payload);
+                calls |= 2;
+            };
+            VrmxtRootExtensionImport.Register(Lines, contours);
+            try
+            {
+                VrmxtRootExtensionImport.Register(Glow, glare);
+                VrmxtRootExtensionImport.Apply(root, "{\"extensions\":{\"TEST_contour_layer\":{\"width\":4},"
+                    + "\"TEST_emissive_layer\":{\"radius\":0.06}}}", "Assets/Character.vrm", nodes);
+                Assert.AreEqual(3, calls);
+            }
+            finally
+            {
+                VrmxtRootExtensionImport.Unregister(Glow, glare);
+                VrmxtRootExtensionImport.Unregister(Lines, contours);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
     }
 }
